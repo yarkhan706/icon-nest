@@ -1,6 +1,6 @@
 import IconNestNative from '../modules/icon-nest-native';
-import { maskFor } from './shapes';
-import { Config, Nest } from './types';
+import { applyPreset, maskFor } from './shapes';
+import { Config, Nest, PresetId } from './types';
 
 export function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -91,12 +91,15 @@ export async function pickDefaultApps(count: number): Promise<string[]> {
   return chosen.slice(0, count);
 }
 
-/** A new nest already filled with real apps and their default icons. */
-export async function createNestWithApps(name: string, rows = 2, cols = 4): Promise<Nest> {
-  const nest = createNest(name, rows, cols);
+/** A new nest in the chosen shape, already filled with real apps and their default icons. */
+export async function createNestWithApps(name: string, rows = 2, cols = 4, preset: PresetId = 'grid'): Promise<Nest> {
+  let nest = createNest(name, rows, cols);
+  if (preset !== 'grid') nest = applyPreset(nest, preset);
   try {
-    const picked = await pickDefaultApps(rows * cols);
-    nest.apps = nest.apps.map((_, i) => picked[i] ?? null);
+    const active = nest.mask.filter(Boolean).length;
+    const picked = await pickDefaultApps(active);
+    let k = 0;
+    nest.apps = nest.apps.map((_, i) => (nest.mask[i] ? picked[k++] ?? null : null));
   } catch {
     // leave the spots empty if the app list can't be read
   }
