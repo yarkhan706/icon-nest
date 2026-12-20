@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The root is the widget's "background" for the launcher (android:id/background).
+  When an app opened from the widget closes, the launcher animates it back into this view.
+  It needs a plain colour drawable here: without one it fills the whole widget with the
+  closing app's own colour (a black box for dark apps). A transparent colour avoids that.
+  clipToOutline also tells the launcher not to round our corners; the nest draws its own shape.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/iconnest_root"
+  android:id="@android:id/background"
   android:layout_width="match_parent"
-  android:layout_height="match_parent">
+  android:layout_height="match_parent"
+  android:background="@android:color/transparent"
+  android:clipToOutline="true">
 
   <ImageView
     android:id="@+id/iconnest_bg"

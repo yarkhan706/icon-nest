@@ -156,7 +156,7 @@ object NestRenderer {
   private fun showEmptyState(context: Context, rv: RemoteViews) {
     rv.setViewVisibility(R.id.iconnest_bg, View.GONE)
     rv.setViewVisibility(R.id.iconnest_empty, View.VISIBLE)
-    rv.setOnClickPendingIntent(R.id.iconnest_root, launchThroughProxy(context, context.packageName, 0))
+    rv.setOnClickPendingIntent(android.R.id.background, launchThroughProxy(context, context.packageName, 0))
   }
 
   /** Background shape in a widget-sized box (a circle is the largest circle that fits). */
