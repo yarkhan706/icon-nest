@@ -35,6 +35,12 @@ object NestStore {
   fun nestIdForWidget(context: Context, widgetId: Int): String? =
     prefs(context).getString("widget_$widgetId", null)
 
+  /** Ids of widgets bound to a nest (the caller checks they still exist). */
+  fun widgetIdsFor(context: Context, nestId: String): List<Int> =
+    prefs(context).all
+      .filter { (key, value) -> key.startsWith("widget_") && value == nestId }
+      .mapNotNull { it.key.removePrefix("widget_").toIntOrNull() }
+
   /** Remembers which nest the next widget that gets placed should show (set by "Add to home screen"). */
   fun setPendingPin(context: Context, nestId: String) {
     prefs(context).edit().putString("pending_pin", nestId)

@@ -21,6 +21,10 @@ interface IconNestNativeModule {
   /** The nest chosen with "Add to home screen", if that was requested moments ago. */
   consumePendingPin(): Promise<string | null>;
   bindWidget(widgetId: number, nestId: string): Promise<void>;
+  /** Placed widgets that show this nest. */
+  getWidgetIdsForNest(nestId: string): Promise<number[]>;
+  /** Opens the see-through settings over the home screen for a placed widget. */
+  openLiveEdit(widgetId: number): Promise<boolean>;
   /** Closes the widget settings screen. ok=false makes the launcher discard a widget being added. */
   finishWidgetSettings(widgetId: number, ok: boolean): Promise<void>;
 }

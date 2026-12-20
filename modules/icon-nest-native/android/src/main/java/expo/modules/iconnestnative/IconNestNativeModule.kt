@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -77,6 +79,28 @@ class IconNestNativeModule : Module() {
     AsyncFunction("bindWidget") { widgetId: Int, nestId: String ->
       NestStore.bindWidget(context, widgetId, nestId)
       NestWidgetProvider.updateAll(context)
+    }
+
+    // Widgets currently on the home screen that show this nest.
+    AsyncFunction("getWidgetIdsForNest") { nestId: String ->
+      val manager = AppWidgetManager.getInstance(context)
+      val live = manager.getAppWidgetIds(ComponentName(context, NestWidgetProvider::class.java)).toSet()
+      NestStore.widgetIdsFor(context, nestId).filter { it in live }
+    }
+
+    // Opens the see-through settings screen over the home screen for a widget that is already placed.
+    AsyncFunction("openLiveEdit") { widgetId: Int ->
+      val activity = appContext.currentActivity ?: return@AsyncFunction false
+      activity.runOnUiThread {
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+          .setClassName(activity.packageName, "com.iconnest.app.WidgetSettingsActivity")
+          .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        activity.startActivity(intent)
+        // Send this app behind the launcher so the home screen shows through the overlay.
+        Handler(Looper.getMainLooper()).postDelayed({ activity.moveTaskToBack(true) }, 200)
+      }
+      true
     }
 
     // Closes the settings screen, telling the launcher whether to keep the widget.

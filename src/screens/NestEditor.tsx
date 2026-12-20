@@ -45,6 +45,22 @@ export function NestEditor({
     }
   };
 
+  const liveEdit = async () => {
+    try {
+      const ids = await IconNestNative.getWidgetIdsForNest(nest.id);
+      if (ids.length === 0) {
+        Alert.alert('Add it to your home screen first', 'Place this nest as a widget, then you can edit it live right on your home screen.', [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Add to home screen', onPress: pin },
+        ]);
+        return;
+      }
+      await IconNestNative.openLiveEdit(ids[0]);
+    } catch {
+      Alert.alert('Could not open live edit', 'Long-press the widget on your home screen and tap Settings instead.');
+    }
+  };
+
   const confirmDelete = () =>
     Alert.alert('Delete this nest?', `“${nest.name}” will be removed.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -75,7 +91,8 @@ export function NestEditor({
           style={{ marginTop: 16 }}
         />
 
-        <Button title="Assign apps" kind="secondary" style={{ marginTop: 14, marginBottom: 18 }} onPress={() => setAssigning(true)} />
+        <Button title="Edit live on home screen" style={{ marginTop: 14 }} onPress={liveEdit} />
+        <Button title="Assign apps" kind="secondary" style={{ marginTop: 8, marginBottom: 18 }} onPress={() => setAssigning(true)} />
 
         <EditorPanels nest={nest} onChange={onChange} tab={tab} onTab={setTab} />
 
