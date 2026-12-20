@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -17,10 +18,19 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Turns one nest design into the RemoteViews shown by a home screen widget. */
+/**
+ * Turns one nest design into the RemoteViews shown by a home screen widget.
+ * The layout maths is mirrored in src/shapes.ts (computeLayout) so the in-app preview matches.
+ */
 object NestRenderer {
   private const val DEFAULT_DP = 110f
   private const val MAX_BG_PX = 512f
+
+  private fun parseColor(value: String, fallback: Int): Int = try {
+    Color.parseColor(value)
+  } catch (e: IllegalArgumentException) {
+    fallback
+  }
 
   fun render(context: Context, manager: AppWidgetManager, widgetId: Int): RemoteViews {
     val rv = RemoteViews(context.packageName, R.layout.iconnest_widget)
@@ -32,93 +42,115 @@ object NestRenderer {
       return rv
     }
 
-    val rows = nest.optInt("rows", 2).coerceIn(1, 6)
-    val cols = nest.optInt("cols", 2).coerceIn(1, 6)
-    val container = nest.optString("container", "circle")
+    val rows = nest.optInt("rows", 3).coerceIn(1, 8)
+    val cols = nest.optInt("cols", 3).coerceIn(1, 8)
+    val container = nest.optString("container", "rounded")
     val iconShape = nest.optString("iconShape", "circle")
+    val gapX = nest.optDouble("gapX", 6.0).toFloat().coerceIn(0f, 60f)
+    val gapY = nest.optDouble("gapY", 6.0).toFloat().coerceIn(0f, 60f)
+    val padX = nest.optDouble("padX", 8.0).toFloat().coerceIn(0f, 80f)
+    val padY = nest.optDouble("padY", 8.0).toFloat().coerceIn(0f, 80f)
+    val iconScale = (nest.optInt("iconScale", 100).coerceIn(30, 100)) / 100f
+    val showLabels = nest.optBoolean("showLabels", false)
+    val labelSize = nest.optDouble("labelSize", 11.0).toFloat().coerceIn(7f, 20f)
+    val labelColor = parseColor(nest.optString("labelColor", "#FFFFFF"), Color.WHITE)
 
-    // --- Widget size in px (the launcher reports it in dp, per orientation).
+    // --- Widget size in dp (the launcher reports it per orientation).
     val options = manager.getAppWidgetOptions(widgetId)
     val density = context.resources.displayMetrics.density
     val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    var wDp = options.getInt(
+    var w = options.getInt(
       if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0
     ).toFloat()
-    var hDp = options.getInt(
+    var h = options.getInt(
       if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0
     ).toFloat()
-    if (wDp <= 0f) wDp = DEFAULT_DP
-    if (hDp <= 0f) hDp = DEFAULT_DP
-    val widthPx = wDp * density
-    val heightPx = hDp * density
+    if (w <= 0f) w = DEFAULT_DP
+    if (h <= 0f) h = DEFAULT_DP
 
-    // --- Fit rows x cols (plus container padding) into the widget.
-    val cell: Float
-    val outerW: Float
-    val outerH: Float
+    // --- Content box inside the padding (everything below is in dp).
+    var contentW = max(1f, w - 2 * padX)
+    var contentH = max(1f, h - 2 * padY)
     if (container == "circle") {
-      val pad = 0.12f
-      val diag = hypot(cols.toFloat(), rows.toFloat())
-      cell = min(widthPx, heightPx) / (diag + 2 * pad)
-      outerW = (diag + 2 * pad) * cell
-      outerH = outerW
-    } else {
-      val pad = when (container) {
-        "none" -> 0f
-        "square" -> 0.12f
-        else -> 0.2f
-      }
-      cell = min(widthPx / (cols + 2 * pad), heightPx / (rows + 2 * pad))
-      outerW = (cols + 2 * pad) * cell
-      outerH = (rows + 2 * pad) * cell
+      val limit = min(w, h) * 0.45f
+      val half = hypot(contentW, contentH) / 2f
+      val s = min(1f, limit / half)
+      contentW *= s
+      contentH *= s
     }
+    val cellW = contentW / cols
+    val cellH = contentH / rows
+    val areaW = max(1f, cellW - gapX)
+    val areaH = max(1f, cellH - gapY)
+    val labelH = if (showLabels) labelSize * 1.4f else 0f
+    val imgH = max(1f, areaH - labelH)
+    val avail = min(areaW, imgH)
+    val iconSide = avail * iconScale
+    val iconInset = ((avail * (1f - iconScale)) / 2f * density).roundToInt()
 
     // --- Container background.
     if (container == "none") {
       rv.setViewVisibility(R.id.iconnest_bg, View.GONE)
     } else {
-      rv.setImageViewBitmap(R.id.iconnest_bg, backgroundBitmap(nest, container, outerW, outerH))
+      rv.setImageViewBitmap(R.id.iconnest_bg, backgroundBitmap(nest, container, w, h))
       rv.setViewVisibility(R.id.iconnest_bg, View.VISIBLE)
     }
 
     // --- Centre the grid.
-    val gridW = cols * cell
-    val gridH = rows * cell
-    val padX = max(0f, (widthPx - gridW) / 2f).roundToInt()
-    val padY = max(0f, (heightPx - gridH) / 2f).roundToInt()
-    rv.setViewPadding(R.id.iconnest_grid, padX, padY, padX, padY)
+    val gridPadX = (max(0f, (w - contentW) / 2f) * density).roundToInt()
+    val gridPadY = (max(0f, (h - contentH) / 2f) * density).roundToInt()
+    rv.setViewPadding(R.id.iconnest_grid, gridPadX, gridPadY, gridPadX, gridPadY)
 
     // --- Icons.
-    val gapPx = (nest.optInt("gap", 4).coerceIn(0, 24) * density / 2f).roundToInt()
-    val iconPx = (cell - gapPx * 2).roundToInt().coerceIn(48, 128)
+    val cellPadX = (gapX / 2f * density).roundToInt()
+    val cellPadY = (gapY / 2f * density).roundToInt()
+    val bitmapPx = (iconSide * density).roundToInt().coerceIn(48, if (rows * cols > 25) 96 else 144)
     val mask = nest.optJSONArray("mask")
     val apps = nest.optJSONArray("apps")
     val bitmaps = HashMap<String, Bitmap?>()
+    val openApp = context.packageManager.getLaunchIntentForPackage(context.packageName)
 
     for (r in 0 until rows) {
       val rowViews = RemoteViews(context.packageName, R.layout.iconnest_row)
       for (c in 0 until cols) {
         val index = r * cols + c
         val cellViews = RemoteViews(context.packageName, R.layout.iconnest_cell)
-        cellViews.setViewPadding(R.id.iconnest_cell, gapPx, gapPx, gapPx, gapPx)
+        cellViews.setViewPadding(R.id.iconnest_cell, cellPadX, cellPadY, cellPadX, cellPadY)
+        cellViews.setViewPadding(R.id.iconnest_icon, iconInset, iconInset, iconInset, iconInset)
 
         val active = mask == null || index >= mask.length() || mask.optBoolean(index, true)
         val pkg = if (apps != null && index < apps.length() && !apps.isNull(index)) apps.optString(index) else null
-        val launch = if (active && !pkg.isNullOrEmpty()) IconRenderer.launchIntent(context, pkg) else null
-        val bitmap = if (launch != null && pkg != null) {
-          bitmaps.getOrPut(pkg) { IconRenderer.render(context, pkg, iconPx, iconShape) }
-        } else null
 
-        if (bitmap != null && launch != null && pkg != null) {
-          cellViews.setImageViewBitmap(R.id.iconnest_icon, bitmap)
-          cellViews.setContentDescription(R.id.iconnest_icon, appLabel(context, pkg))
-          val pending = PendingIntent.getActivity(
-            context, 31 * pkg.hashCode() + widgetId, launch,
-            PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
-          )
-          cellViews.setOnClickPendingIntent(R.id.iconnest_cell, pending)
-        } else {
+        if (!active) {
           cellViews.setViewVisibility(R.id.iconnest_icon, View.INVISIBLE)
+        } else if (!pkg.isNullOrEmpty()) {
+          val launch = IconRenderer.launchIntent(context, pkg)
+          val bitmap = if (launch != null) bitmaps.getOrPut(pkg) { IconRenderer.render(context, pkg, bitmapPx, iconShape) } else null
+          if (launch != null && bitmap != null) {
+            cellViews.setImageViewBitmap(R.id.iconnest_icon, bitmap)
+            val label = appLabel(context, pkg)
+            cellViews.setContentDescription(R.id.iconnest_icon, label)
+            if (showLabels) {
+              cellViews.setTextViewText(R.id.iconnest_label, label)
+              cellViews.setTextColor(R.id.iconnest_label, labelColor)
+              cellViews.setTextViewTextSize(R.id.iconnest_label, TypedValue.COMPLEX_UNIT_DIP, labelSize)
+              cellViews.setViewVisibility(R.id.iconnest_label, View.VISIBLE)
+            }
+            val pending = PendingIntent.getActivity(
+              context, 31 * pkg.hashCode() + widgetId, launch,
+              PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
+            )
+            cellViews.setOnClickPendingIntent(R.id.iconnest_cell, pending)
+          } else {
+            cellViews.setViewVisibility(R.id.iconnest_icon, View.INVISIBLE)
+          }
+        } else {
+          // Spot with no app yet: show a "+" that opens Icon Nest.
+          cellViews.setImageViewBitmap(R.id.iconnest_icon, IconRenderer.placeholder(bitmapPx, iconShape))
+          if (openApp != null) {
+            val pending = PendingIntent.getActivity(context, 7, openApp, PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag())
+            cellViews.setOnClickPendingIntent(R.id.iconnest_cell, pending)
+          }
         }
         rowViews.addView(R.id.iconnest_row, cellViews)
       }
@@ -137,22 +169,28 @@ object NestRenderer {
     }
   }
 
-  private fun backgroundBitmap(nest: JSONObject, container: String, outerW: Float, outerH: Float): Bitmap {
-    val scale = min(1f, MAX_BG_PX / max(outerW, outerH))
-    val w = max(1, (outerW * scale).roundToInt())
-    val h = max(1, (outerH * scale).roundToInt())
-    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-
-    val rgb = try {
-      Color.parseColor(nest.optString("bgColor", "#1C1C1E")) and 0xFFFFFF
-    } catch (e: IllegalArgumentException) {
-      0x1C1C1E
+  /** Background shape in a widget-sized box (a circle is the largest circle that fits). */
+  private fun backgroundBitmap(nest: JSONObject, container: String, wDp: Float, hDp: Float): Bitmap {
+    val boxW: Float
+    val boxH: Float
+    if (container == "circle") {
+      boxW = min(wDp, hDp)
+      boxH = boxW
+    } else {
+      boxW = wDp
+      boxH = hDp
     }
-    val alpha = (nest.optInt("bgOpacity", 85).coerceIn(0, 100) * 255 / 100)
+    val scale = min(1f, MAX_BG_PX / max(boxW, boxH))
+    val bw = max(1, (boxW * scale).roundToInt())
+    val bh = max(1, (boxH * scale).roundToInt())
+    val bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+
+    val rgb = parseColor(nest.optString("bgColor", "#FFFFFF"), Color.WHITE) and 0xFFFFFF
+    val alpha = nest.optInt("bgOpacity", 25).coerceIn(0, 100) * 255 / 100
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.color = (alpha shl 24) or rgb
 
-    IconRenderer.shapePath(container, w.toFloat(), h.toFloat())?.let {
+    IconRenderer.shapePath(container, bw.toFloat(), bh.toFloat())?.let {
       Canvas(bitmap).drawPath(it, paint)
     }
     return bitmap

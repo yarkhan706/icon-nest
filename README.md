@@ -2,12 +2,13 @@
 
 An Android app for designing a **nest of app icons** and putting it on your home screen as a widget.
 
-* Pick **rows × columns** (1–6 each).
-* Pick an **arrangement shape**: grid, circle, diamond, triangle, heart, cross, frame, checker — or remove spots by hand.
-* Pick the **background shape** (circle / rounded / square / none), its colour and opacity.
-* Pick the **icon shape** (circle / rounded / square / original) and the gap between icons.
+* Pick **rows × columns** (1–8 each) and an **arrangement shape**: grid, circle, diamond, triangle, heart, cross, frame, checker — or remove spots by hand.
 * Choose any installed app for each spot. Tapping an icon in the widget launches that app.
-* Make as many nests as you like; every change updates widgets that are already on your home screen.
+* Icon shape (circle / rounded / square / original), icon size, optional **app names** under icons.
+* **Spacing sliders**: horizontal and vertical spacing, top/bottom and left/right padding.
+* **Background**: shape (rounded / circle / square / none), any colour (swatches or hex), opacity.
+* **Live editing**: long-press a widget → **Settings** (or just add one) and a panel appears over your home screen — every change shows instantly on the real widget. Save / Cancel when done.
+* Make as many nests as you like; changes in the app also update widgets already on your home screen.
 
 Built with Expo (React Native) plus a small local native module (`modules/icon-nest-native`) that provides the
 Android home screen widget, the installed-apps list and icon rendering.
@@ -27,7 +28,8 @@ Android home screen widget, the installed-apps list and icon rendering.
 
 Each release gets a higher `versionCode`, so a new APK installs over the old one and keeps your nests.
 The APK is signed with the standard Expo debug key, which is fine for installing on your own phone
-(not for the Play Store).
+(there is no Play Store setup).
+The APK is built for 64-bit phones (arm64), which covers practically every phone from the last several years, and is shrunk (R8 + resource shrinking) to keep it small.
 
 ## Development
 

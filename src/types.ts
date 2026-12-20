@@ -22,8 +22,18 @@ export interface Nest {
   bgColor: string;
   /** 0 - 100 */
   bgOpacity: number;
-  /** space between icons, in dp */
-  gap: number;
+  /** space between icons, dp */
+  gapX: number;
+  gapY: number;
+  /** space between the widget edge and the icons, dp (left/right, top/bottom) */
+  padX: number;
+  padY: number;
+  /** icon size inside its cell, 30 - 100 % */
+  iconScale: number;
+  showLabels: boolean;
+  labelSize: number;
+  /** "#RRGGBB" */
+  labelColor: string;
   preset: PresetId;
   /** rows * cols entries, row by row; false = no icon in this spot */
   mask: boolean[];
@@ -37,4 +47,4 @@ export interface Config {
 }
 
 export const MIN_SIZE = 1;
-export const MAX_SIZE = 6;
+export const MAX_SIZE = 8;

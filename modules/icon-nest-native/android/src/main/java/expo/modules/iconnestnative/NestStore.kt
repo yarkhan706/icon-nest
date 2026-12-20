@@ -32,6 +32,24 @@ object NestStore {
     prefs(context).edit().remove("widget_$widgetId").apply()
   }
 
+  fun nestIdForWidget(context: Context, widgetId: Int): String? =
+    prefs(context).getString("widget_$widgetId", null)
+
+  /** Remembers which nest the next widget that gets placed should show (set by "Add to home screen"). */
+  fun setPendingPin(context: Context, nestId: String) {
+    prefs(context).edit().putString("pending_pin", nestId)
+      .putLong("pending_pin_at", System.currentTimeMillis()).apply()
+  }
+
+  /** Returns and clears the pending nest, if it was requested in the last few minutes. */
+  fun consumePendingPin(context: Context): String? {
+    val p = prefs(context)
+    val id = p.getString("pending_pin", null)
+    val at = p.getLong("pending_pin_at", 0L)
+    p.edit().remove("pending_pin").remove("pending_pin_at").apply()
+    return if (id != null && System.currentTimeMillis() - at < 5 * 60 * 1000L) id else null
+  }
+
   /** The nest a widget should show: the one it was pinned with, else the first nest. */
   fun nestForWidget(context: Context, widgetId: Int): JSONObject? {
     val nests = try {

@@ -1,6 +1,6 @@
 package expo.modules.iconnestnative
 
-import android.app.PendingIntent
+import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -53,13 +53,41 @@ class IconNestNativeModule : Module() {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@AsyncFunction false
       val manager = AppWidgetManager.getInstance(context)
       if (!manager.isRequestPinAppWidgetSupported) return@AsyncFunction false
+      NestStore.setPendingPin(context, nestId)
+      manager.requestPinAppWidget(ComponentName(context, NestWidgetProvider::class.java), null, null)
+    }
 
-      val callback = Intent(context, PinnedReceiver::class.java)
-        .putExtra(PinnedReceiver.EXTRA_NEST_ID, nestId)
-      val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-        (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
-      val pending = PendingIntent.getBroadcast(context, nestId.hashCode(), callback, flags)
-      manager.requestPinAppWidget(ComponentName(context, NestWidgetProvider::class.java), null, pending)
+    // --- Widget settings screen (opened from the widget's long-press "Settings" or when adding one) ---
+
+    // The widget id the current screen was opened for, or 0 when opened normally.
+    AsyncFunction("getLaunchWidgetId") {
+      appContext.currentActivity?.intent
+        ?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        ?.takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID } ?: 0
+    }
+
+    AsyncFunction("getWidgetNestId") { widgetId: Int ->
+      NestStore.nestIdForWidget(context, widgetId)
+    }
+
+    AsyncFunction("consumePendingPin") {
+      NestStore.consumePendingPin(context)
+    }
+
+    AsyncFunction("bindWidget") { widgetId: Int, nestId: String ->
+      NestStore.bindWidget(context, widgetId, nestId)
+      NestWidgetProvider.updateAll(context)
+    }
+
+    // Closes the settings screen, telling the launcher whether to keep the widget.
+    AsyncFunction("finishWidgetSettings") { widgetId: Int, ok: Boolean ->
+      val activity = appContext.currentActivity ?: return@AsyncFunction
+      activity.runOnUiThread {
+        val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        activity.setResult(if (ok) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
+        activity.finish()
+      }
+      if (ok) NestWidgetProvider.updateAll(context)
     }
   }
 }
