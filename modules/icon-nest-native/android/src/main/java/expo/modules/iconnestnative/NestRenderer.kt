@@ -110,7 +110,6 @@ object NestRenderer {
     val mask = nest.optJSONArray("mask")
     val apps = nest.optJSONArray("apps")
     val bitmaps = HashMap<String, Bitmap?>()
-    val openApp = context.packageManager.getLaunchIntentForPackage(context.packageName)
 
     for (r in 0 until rows) {
       val rowViews = RemoteViews(context.packageName, R.layout.iconnest_row)
@@ -138,25 +137,14 @@ object NestRenderer {
               cellViews.setTextViewTextSize(R.id.iconnest_label, TypedValue.COMPLEX_UNIT_DIP, labelSize)
               cellViews.setViewVisibility(R.id.iconnest_label, View.VISIBLE)
             }
-            val proxy = Intent(context, LaunchProxyActivity::class.java)
-              .setData(Uri.parse("iconnest://launch/$pkg"))
-              .putExtra(LaunchProxyActivity.EXTRA_PACKAGE, pkg)
-              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-            val pending = PendingIntent.getActivity(
-              context, 31 * pkg.hashCode() + widgetId, proxy,
-              PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
-            )
-            cellViews.setOnClickPendingIntent(R.id.iconnest_cell, pending)
+            cellViews.setOnClickPendingIntent(R.id.iconnest_cell, launchThroughProxy(context, pkg, 31 * pkg.hashCode() + widgetId))
           } else {
             cellViews.setViewVisibility(R.id.iconnest_icon, View.INVISIBLE)
           }
         } else {
           // Spot with no app yet: show a "+" that opens Icon Nest.
           cellViews.setImageViewBitmap(R.id.iconnest_icon, IconRenderer.placeholder(bitmapPx, iconShape))
-          if (openApp != null) {
-            val pending = PendingIntent.getActivity(context, 7, openApp, PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag())
-            cellViews.setOnClickPendingIntent(R.id.iconnest_cell, pending)
-          }
+          cellViews.setOnClickPendingIntent(R.id.iconnest_cell, launchThroughProxy(context, context.packageName, 7))
         }
         rowViews.addView(R.id.iconnest_row, cellViews)
       }
@@ -168,11 +156,7 @@ object NestRenderer {
   private fun showEmptyState(context: Context, rv: RemoteViews) {
     rv.setViewVisibility(R.id.iconnest_bg, View.GONE)
     rv.setViewVisibility(R.id.iconnest_empty, View.VISIBLE)
-    val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
-    if (open != null) {
-      val pending = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag())
-      rv.setOnClickPendingIntent(R.id.iconnest_root, pending)
-    }
+    rv.setOnClickPendingIntent(R.id.iconnest_root, launchThroughProxy(context, context.packageName, 0))
   }
 
   /** Background shape in a widget-sized box (a circle is the largest circle that fits). */
@@ -207,6 +191,21 @@ object NestRenderer {
     pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
   } catch (e: Exception) {
     pkg
+  }
+
+  /**
+   * Opens an app through LaunchProxyActivity instead of directly.
+   *
+   * The launcher tags whatever a widget tap starts with the whole widget ("launch cookie"),
+   * and when that app is closed later it shrinks back into the widget, showing as a dark box.
+   * The tag lands on the short-lived proxy, so the real app's task never carries it.
+   */
+  private fun launchThroughProxy(context: Context, pkg: String, requestCode: Int): PendingIntent {
+    val proxy = Intent(context, LaunchProxyActivity::class.java)
+      .setData(Uri.parse("iconnest://launch/$pkg"))
+      .putExtra(LaunchProxyActivity.EXTRA_PACKAGE, pkg)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+    return PendingIntent.getActivity(context, requestCode, proxy, PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag())
   }
 
   private fun immutableFlag(): Int =
