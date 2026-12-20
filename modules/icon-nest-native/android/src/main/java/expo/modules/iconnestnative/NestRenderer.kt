@@ -3,6 +3,8 @@ package expo.modules.iconnestnative
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -136,8 +138,12 @@ object NestRenderer {
               cellViews.setTextViewTextSize(R.id.iconnest_label, TypedValue.COMPLEX_UNIT_DIP, labelSize)
               cellViews.setViewVisibility(R.id.iconnest_label, View.VISIBLE)
             }
+            val proxy = Intent(context, LaunchProxyActivity::class.java)
+              .setData(Uri.parse("iconnest://launch/$pkg"))
+              .putExtra(LaunchProxyActivity.EXTRA_PACKAGE, pkg)
+              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             val pending = PendingIntent.getActivity(
-              context, 31 * pkg.hashCode() + widgetId, launch,
+              context, 31 * pkg.hashCode() + widgetId, proxy,
               PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag()
             )
             cellViews.setOnClickPendingIntent(R.id.iconnest_cell, pending)

@@ -1,6 +1,7 @@
 package expo.modules.iconnestnative
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -56,7 +57,13 @@ class IconNestNativeModule : Module() {
       val manager = AppWidgetManager.getInstance(context)
       if (!manager.isRequestPinAppWidgetSupported) return@AsyncFunction false
       NestStore.setPendingPin(context, nestId)
-      manager.requestPinAppWidget(ComponentName(context, NestWidgetProvider::class.java), null, null)
+      // The launcher reports the new widget's id here, so it is tied to this nest even if it never opens settings.
+      val callback = Intent(context, NestWidgetProvider::class.java)
+        .setAction(NestWidgetProvider.ACTION_PINNED)
+        .putExtra(NestWidgetProvider.EXTRA_NEST_ID, nestId)
+      val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+      val success = PendingIntent.getBroadcast(context, nestId.hashCode(), callback, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+      manager.requestPinAppWidget(ComponentName(context, NestWidgetProvider::class.java), null, success)
     }
 
     // --- Widget settings screen (opened from the widget's long-press "Settings" or when adding one) ---
