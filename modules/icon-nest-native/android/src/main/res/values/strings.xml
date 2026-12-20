@@ -1,0 +1,5 @@
+<resources>
+  <string name="iconnest_widget_label">Icon Nest</string>
+  <string name="iconnest_widget_description">A nest of app icons in any grid or shape you design.</string>
+  <string name="iconnest_empty">Open Icon Nest to design your nest</string>
+</resources>
