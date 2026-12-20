@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, ToastAndroid, useWindowDimensions, View } from 'react-native';
+import { Appbar, Text, TextInput, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IconNestNative from '../../modules/icon-nest-native';
 import { AssignApps } from '../components/AssignApps';
@@ -21,6 +22,7 @@ export function NestEditor({
   onDelete: () => void;
   onBack: () => void;
 }) {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const labels = useAppLabels();
@@ -50,26 +52,28 @@ export function NestEditor({
     ]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={14}>
-          <Text style={styles.back}>←</Text>
-        </Pressable>
-        <TextInput
-          value={nest.name}
-          onChangeText={(name) => onChange({ ...nest, name })}
-          style={styles.name}
-          placeholder="Name"
-          placeholderTextColor={colors.muted}
-          maxLength={30}
-        />
-      </View>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <Appbar.Header statusBarHeight={insets.top} style={{ backgroundColor: theme.colors.background }}>
+        <Appbar.Action icon={() => <Text variant="titleLarge">←</Text>} onPress={onBack} accessibilityLabel="Back" />
+        <Appbar.Content title={nest.name || 'Nest'} />
+      </Appbar.Header>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
         <View style={styles.stage}>
           <NestPreview nest={nest} width={w} height={h} labels={labels} />
         </View>
-        <Text style={styles.hint}>Live preview. Changes also update widgets on your home screen.</Text>
+        <Text variant="bodySmall" style={{ textAlign: 'center', marginTop: 10, color: theme.colors.outline }}>
+          Live preview. Changes also update widgets on your home screen.
+        </Text>
+
+        <TextInput
+          mode="outlined"
+          label="Name"
+          value={nest.name}
+          onChangeText={(name) => onChange({ ...nest, name })}
+          maxLength={30}
+          style={{ marginTop: 16 }}
+        />
 
         <Button title="Assign apps" kind="secondary" style={{ marginTop: 14, marginBottom: 18 }} onPress={() => setAssigning(true)} />
 
@@ -86,10 +90,5 @@ export function NestEditor({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
-  back: { color: colors.text, fontSize: 26 },
-  name: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '700', padding: 0 },
-  stage: { alignSelf: 'center', backgroundColor: '#8E8E98', borderRadius: 22, overflow: 'hidden' },
-  hint: { color: colors.muted, textAlign: 'center', marginTop: 10, fontSize: 12 },
+  stage: { alignSelf: 'center', backgroundColor: colors.stage, borderRadius: 28, overflow: 'hidden' },
 });

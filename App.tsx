@@ -1,13 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
+import { ActivityIndicator, PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import IconNestNative from './modules/icon-nest-native';
 import { NestEditor } from './src/screens/NestEditor';
 import { NestList } from './src/screens/NestList';
 import { WidgetSettings } from './src/screens/WidgetSettings';
 import { createNest, loadConfig, saveConfig } from './src/storage';
-import { colors } from './src/theme';
+import { paperTheme } from './src/theme';
 import { Nest } from './src/types';
 
 /** Set when this screen was opened by a home screen widget (adding it, or its "Settings"). */
@@ -122,11 +123,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+     <PaperProvider theme={paperTheme}>
       <StatusBar style={inWidget ? 'auto' : 'dark'} />
-      <View style={{ flex: 1, backgroundColor: inWidget ? 'transparent' : colors.bg }}>
+      <View style={{ flex: 1, backgroundColor: inWidget ? 'transparent' : paperTheme.colors.background }}>
         {closing ? null : !nests ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={colors.muted} />
+            <ActivityIndicator />
           </View>
         ) : session && current ? (
           <WidgetSettings nest={current} onChange={change} onSave={saveSession} onCancel={cancelSession} />
@@ -152,6 +154,7 @@ export default function App() {
           />
         )}
       </View>
+     </PaperProvider>
     </SafeAreaProvider>
   );
 }
