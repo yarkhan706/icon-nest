@@ -1,18 +1,23 @@
 import Slider from '@react-native-community/slider';
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { colors } from '../theme';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Button as PaperButton, Chip, SegmentedButtons, Switch, Text, TextInput, useTheme } from 'react-native-paper';
 
 export function Section({ title, children }: { title?: string; children: React.ReactNode }) {
+  const theme = useTheme();
   return (
     <View style={styles.section}>
-      {title ? <Text style={styles.sectionTitle}>{title}</Text> : null}
+      {title ? (
+        <Text variant="labelLarge" style={{ color: theme.colors.primary, marginBottom: 8 }}>
+          {title}
+        </Text>
+      ) : null}
       {children}
     </View>
   );
 }
 
-/** Segmented tab bar. */
+/** Material segmented button used as the tab bar. */
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -23,15 +28,12 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <View style={styles.tabs}>
-      {tabs.map((t) => (
-        <Pressable key={t.id} onPress={() => onChange(t.id)} style={[styles.tab, t.id === value && styles.tabOn]}>
-          <Text style={[styles.tabText, t.id === value && { color: colors.text }]} numberOfLines={1}>
-            {t.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+    <SegmentedButtons
+      value={value}
+      onValueChange={(v) => onChange(v as T)}
+      density="small"
+      buttons={tabs.map((t) => ({ value: t.id, label: t.label, showSelectedCheck: false, labelStyle: { fontSize: 12 } }))}
+    />
   );
 }
 
@@ -50,21 +52,17 @@ export function Stepper({
 }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+      <Text variant="bodyLarge">{label}</Text>
       <View style={styles.stepControls}>
-        <Pressable
-          style={[styles.stepBtn, value <= min && styles.disabled]}
-          disabled={value <= min}
-          onPress={() => onChange(value - 1)}>
-          <Text style={styles.stepBtnText}>−</Text>
-        </Pressable>
-        <Text style={styles.stepValue}>{value}</Text>
-        <Pressable
-          style={[styles.stepBtn, value >= max && styles.disabled]}
-          disabled={value >= max}
-          onPress={() => onChange(value + 1)}>
-          <Text style={styles.stepBtnText}>+</Text>
-        </Pressable>
+        <PaperButton mode="contained-tonal" compact disabled={value <= min} onPress={() => onChange(value - 1)} contentStyle={styles.stepBtn}>
+          −
+        </PaperButton>
+        <Text variant="titleMedium" style={styles.stepValue}>
+          {value}
+        </Text>
+        <PaperButton mode="contained-tonal" compact disabled={value >= max} onPress={() => onChange(value + 1)} contentStyle={styles.stepBtn}>
+          +
+        </PaperButton>
       </View>
     </View>
   );
@@ -87,9 +85,10 @@ export function SliderRow({
   suffix?: string;
   onChange: (v: number) => void;
 }) {
+  const theme = useTheme();
   return (
     <View style={styles.sliderRow}>
-      <Text style={[styles.label, { width: 112 }]} numberOfLines={2}>
+      <Text variant="bodyMedium" style={{ width: 104 }} numberOfLines={2}>
         {label}
       </Text>
       <Slider
@@ -99,11 +98,11 @@ export function SliderRow({
         step={step}
         value={value}
         onValueChange={(v) => onChange(Math.round(v))}
-        minimumTrackTintColor={colors.accent}
-        maximumTrackTintColor={colors.surfaceAlt}
-        thumbTintColor={colors.accent}
+        minimumTrackTintColor={theme.colors.primary}
+        maximumTrackTintColor={theme.colors.surfaceVariant}
+        thumbTintColor={theme.colors.primary}
       />
-      <Text style={styles.sliderValue}>
+      <Text variant="labelLarge" style={{ width: 46, textAlign: 'right' }}>
         {Math.round(value)}
         {suffix}
       </Text>
@@ -114,17 +113,13 @@ export function SliderRow({
 export function ToggleRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.surfaceAlt, true: colors.accent }}
-        thumbColor="#fff"
-      />
+      <Text variant="bodyLarge">{label}</Text>
+      <Switch value={value} onValueChange={onChange} />
     </View>
   );
 }
 
+/** Material filter chips in a scrolling row. */
 export function Chips<T extends string>({
   options,
   value,
@@ -137,9 +132,9 @@ export function Chips<T extends string>({
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {options.map((o) => (
-        <Pressable key={o.id} onPress={() => onChange(o.id)} style={[styles.chip, o.id === value && styles.chipOn]}>
-          <Text style={[styles.chipText, o.id === value && { color: colors.onAccent }]}>{o.label}</Text>
-        </Pressable>
+        <Chip key={o.id} selected={o.id === value} showSelectedCheck={false} onPress={() => onChange(o.id)}>
+          {o.label}
+        </Chip>
       ))}
     </ScrollView>
   );
@@ -148,40 +143,47 @@ export function Chips<T extends string>({
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export function ColorPicker({ swatches, value, onChange }: { swatches: string[]; value: string; onChange: (c: string) => void }) {
+  const theme = useTheme();
   const [text, setText] = useState(value);
-  React.useEffect(() => setText(value), [value]);
+  useEffect(() => setText(value), [value]);
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {swatches.map((c) => (
-          <Pressable
-            key={c}
-            onPress={() => onChange(c)}
-            style={[styles.swatch, { backgroundColor: c }, c.toLowerCase() === value.toLowerCase() && styles.swatchOn]}
-          />
-        ))}
+        {swatches.map((c) => {
+          const on = c.toLowerCase() === value.toLowerCase();
+          return (
+            <Pressable
+              key={c}
+              onPress={() => onChange(c)}
+              style={[
+                styles.swatch,
+                { backgroundColor: c, borderColor: on ? theme.colors.primary : theme.colors.outlineVariant, borderWidth: on ? 3 : 1 },
+              ]}
+            />
+          );
+        })}
       </View>
-      <View style={styles.hexRow}>
-        <Text style={styles.label}>Custom</Text>
-        <TextInput
-          value={text}
-          onChangeText={(t) => {
-            const v = t.startsWith('#') ? t : `#${t}`;
-            setText(v);
-            if (HEX.test(v)) onChange(v.toUpperCase());
-          }}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={7}
-          style={styles.hexInput}
-          placeholder="#RRGGBB"
-          placeholderTextColor={colors.muted}
-        />
-      </View>
+      <TextInput
+        mode="outlined"
+        dense
+        label="Custom colour"
+        value={text}
+        onChangeText={(t) => {
+          const v = t.startsWith('#') ? t : `#${t}`;
+          setText(v);
+          if (HEX.test(v)) onChange(v.toUpperCase());
+        }}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={7}
+        placeholder="#RRGGBB"
+        style={{ marginTop: 14 }}
+      />
     </View>
   );
 }
 
+/** Material button. kind: primary = filled, secondary = tonal, danger = text in error colour. */
 export function Button({
   title,
   onPress,
@@ -193,53 +195,25 @@ export function Button({
   kind?: 'primary' | 'secondary' | 'danger';
   style?: object;
 }) {
+  const theme = useTheme();
   return (
-    <Pressable
+    <PaperButton
+      mode={kind === 'primary' ? 'contained' : kind === 'secondary' ? 'contained-tonal' : 'text'}
+      textColor={kind === 'danger' ? theme.colors.error : undefined}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        kind === 'primary' && { backgroundColor: colors.accent },
-        kind === 'secondary' && { backgroundColor: colors.surface },
-        kind === 'danger' && { backgroundColor: 'transparent' },
-        pressed && { opacity: 0.75 },
-        style,
-      ]}>
-      <Text
-        style={[
-          styles.buttonText,
-          kind === 'primary' && { color: colors.onAccent },
-          kind === 'secondary' && { color: colors.text },
-          kind === 'danger' && { color: colors.danger },
-        ]}>
-        {title}
-      </Text>
-    </Pressable>
+      style={[{ borderRadius: 20 }, style]}
+      contentStyle={{ paddingVertical: 4 }}>
+      {title}
+    </PaperButton>
   );
 }
 
 const styles = StyleSheet.create({
   section: { marginTop: 18 },
-  sectionTitle: { color: colors.muted, fontSize: 12, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 10 },
-  tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 3 },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
-  tabOn: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  tabText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 },
-  label: { color: colors.text, fontSize: 15 },
-  stepControls: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  stepBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  stepBtnText: { color: colors.text, fontSize: 20, lineHeight: 24 },
-  stepValue: { color: colors.text, fontSize: 16, fontWeight: '600', minWidth: 34, textAlign: 'center' },
-  disabled: { opacity: 0.3 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
+  stepControls: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stepBtn: { width: 44, height: 40 },
+  stepValue: { minWidth: 36, textAlign: 'center' },
   sliderRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sliderValue: { color: colors.text, fontSize: 14, fontWeight: '600', width: 48, textAlign: 'right' },
-  chip: { paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: { color: colors.text, fontSize: 14, fontWeight: '500' },
-  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.border },
-  swatchOn: { borderColor: colors.accent, borderWidth: 2.5 },
-  hexRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
-  hexInput: { backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, minWidth: 110, color: colors.text, fontSize: 15, textAlign: 'center' },
-  button: { paddingVertical: 14, paddingHorizontal: 18, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 15, fontWeight: '600' },
+  swatch: { width: 36, height: 36, borderRadius: 18 },
 });

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Appbar, Button, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAppLabels } from '../useAppLabels';
 import { colors } from '../theme';
 import { Nest } from '../types';
+import { useAppLabels } from '../useAppLabels';
 import { AppPicker } from './AppPicker';
 import { NestPreview } from './NestPreview';
 
@@ -19,6 +20,7 @@ export function AssignApps({
   onChange: (n: Nest) => void;
   onClose: () => void;
 }) {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const labels = useAppLabels();
@@ -42,18 +44,20 @@ export function AssignApps({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Assign apps</Text>
-          <Pressable onPress={onClose} hitSlop={12}>
-            <Text style={styles.done}>Done</Text>
-          </Pressable>
-        </View>
+      <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingBottom: insets.bottom + 12 }}>
+        <Appbar.Header statusBarHeight={insets.top} style={{ backgroundColor: theme.colors.background }}>
+          <Appbar.Content title="Assign apps" />
+          <Button mode="text" onPress={onClose}>
+            Done
+          </Button>
+        </Appbar.Header>
         <ScrollView contentContainerStyle={{ alignItems: 'center', padding: 16 }}>
           <View style={styles.stage}>
-            <NestPreview nest={{ ...nest, container: nest.container === 'none' ? 'none' : nest.container }} width={w} height={h} labels={labels} onPressSlot={setIndex} />
+            <NestPreview nest={nest} width={w} height={h} labels={labels} onPressSlot={setIndex} />
           </View>
-          <Text style={styles.hint}>Tap a spot to choose an app. Tap a removed spot (small dot) to bring it back.</Text>
+          <Text variant="bodySmall" style={{ textAlign: 'center', marginTop: 14, color: theme.colors.outline }}>
+            Tap a spot to choose an app. Tap a removed spot (small dot) to bring it back.
+          </Text>
         </ScrollView>
       </View>
       <AppPicker
@@ -77,11 +81,6 @@ export function AssignApps({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  done: { color: colors.text, fontSize: 16, fontWeight: '600' },
   // Greyish stage so a white, see-through widget stays visible.
-  stage: { backgroundColor: '#8E8E98', borderRadius: 22, overflow: 'hidden' },
-  hint: { color: colors.muted, textAlign: 'center', marginTop: 14, fontSize: 13 },
+  stage: { backgroundColor: colors.stage, borderRadius: 28, overflow: 'hidden' },
 });

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Card, FAB, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from '../components/Controls';
 import { NestPreview } from '../components/NestPreview';
 import { colors } from '../theme';
 import { Nest } from '../types';
@@ -16,60 +16,69 @@ export function NestList({
   onOpen: (id: string) => void;
   onCreate: () => void;
 }) {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const labels = useAppLabels();
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32 }}>
-        <Text style={styles.title}>Icon Nest</Text>
-        <Text style={styles.subtitle}>Design a cluster of app icons and put it on your home screen.</Text>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 110 }}>
+        <Text variant="displaySmall" style={{ marginTop: 16, fontWeight: '700' }}>
+          Icon Nest
+        </Text>
+        <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant, marginTop: 6, marginBottom: 24 }}>
+          Design a cluster of app icons and put it on your home screen.
+        </Text>
 
         {nests.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No nests yet</Text>
-            <Text style={styles.emptyText}>Create one, choose rows, columns and shape, then pick the apps inside.</Text>
-          </View>
+          <Card mode="contained" style={{ backgroundColor: theme.colors.surfaceVariant }}>
+            <Card.Content style={{ alignItems: 'center', paddingVertical: 28 }}>
+              <Text variant="titleMedium">No nests yet</Text>
+              <Text variant="bodyMedium" style={{ textAlign: 'center', marginTop: 6, color: theme.colors.onSurfaceVariant }}>
+                Create one, choose rows, columns and shape, then pick the apps inside.
+              </Text>
+            </Card.Content>
+          </Card>
         ) : (
           nests.map((n) => (
-            <Pressable key={n.id} onPress={() => onOpen(n.id)} style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}>
-              <View style={styles.thumb}>
-                <NestPreview nest={n} width={88} height={88} labels={labels} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle} numberOfLines={1}>
-                  {n.name}
-                </Text>
-                <Text style={styles.cardMeta}>
-                  {n.rows} × {n.cols} · {n.apps.filter((a, i) => a && n.mask[i] !== false).length} apps
-                </Text>
-              </View>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
+            <Card key={n.id} mode="contained" onPress={() => onOpen(n.id)} style={{ marginBottom: 12, backgroundColor: theme.colors.surfaceVariant }}>
+              <Card.Content style={styles.cardRow}>
+                <View style={styles.thumb}>
+                  <NestPreview nest={n} width={84} height={84} labels={labels} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text variant="titleMedium" numberOfLines={1}>
+                    {n.name}
+                  </Text>
+                  <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, marginTop: 2 }}>
+                    {n.rows} × {n.cols} · {n.apps.filter((a, i) => a && n.mask[i] !== false).length} apps
+                  </Text>
+                </View>
+              </Card.Content>
+            </Card>
           ))
         )}
 
-        <View style={{ height: 12 }} />
-        <Button title="New nest" onPress={onCreate} />
-
-        <Text style={styles.help}>
+        <Text variant="bodySmall" style={{ textAlign: 'center', marginTop: 20, color: theme.colors.outline, lineHeight: 19 }}>
           Add a widget: open a nest and tap “Add to home screen”, or long-press your home screen → Widgets → Icon Nest. Long-press the widget → Settings to edit it live.
         </Text>
       </ScrollView>
+
+      <FAB
+        label="New nest"
+        icon={() => (
+          <Text variant="titleLarge" style={{ color: theme.colors.onPrimaryContainer }}>
+            +
+          </Text>
+        )}
+        onPress={onCreate}
+        style={[styles.fab, { bottom: insets.bottom + 20 }]}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  title: { color: colors.text, fontSize: 34, fontWeight: '800', marginTop: 12, letterSpacing: -0.5 },
-  subtitle: { color: colors.muted, fontSize: 15, marginTop: 6, marginBottom: 24, lineHeight: 21 },
-  empty: { backgroundColor: colors.surface, borderRadius: 20, padding: 24, alignItems: 'center' },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  emptyText: { color: colors.muted, textAlign: 'center', marginTop: 6, lineHeight: 20 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: 20, padding: 12, marginBottom: 12 },
-  thumb: { width: 88, height: 88, backgroundColor: '#8E8E98', borderRadius: 16, overflow: 'hidden' },
-  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  cardMeta: { color: colors.muted, marginTop: 4, fontSize: 14 },
-  chevron: { color: colors.muted, fontSize: 26, paddingRight: 6 },
-  help: { color: colors.muted, textAlign: 'center', marginTop: 24, fontSize: 13, lineHeight: 19 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  thumb: { width: 84, height: 84, backgroundColor: colors.stage, borderRadius: 16, overflow: 'hidden' },
+  fab: { position: 'absolute', right: 20 },
 });
