@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Button as PaperButton, Surface, Text, useTheme } from 'react-native-paper';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AssignApps } from '../components/AssignApps';
-import { Button } from '../components/Controls';
 import { EditorPanels, TabId } from '../components/EditorPanels';
+import { Btn } from '../components/ui';
+import { colors } from '../theme';
 import { Nest } from '../types';
 
 /**
@@ -22,7 +22,6 @@ export function WidgetSettings({
   onSave: () => void;
   onCancel: () => void;
 }) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<TabId>('icons');
   const [collapsed, setCollapsed] = useState(false);
@@ -32,35 +31,42 @@ export function WidgetSettings({
   return (
     <View style={styles.root} pointerEvents="box-none">
       {!hidden && (
-        <Surface elevation={3} style={[styles.top, { marginTop: insets.top + 8, backgroundColor: theme.colors.surface }]}>
+        <View style={[styles.top, { marginTop: insets.top + 8 }]}>
           <View style={styles.topHeader}>
-            <Text variant="titleMedium" style={{ flex: 1 }} numberOfLines={1}>
+            <Text style={{ flex: 1, color: colors.cream, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>
               {nest.name}
             </Text>
-            <PaperButton mode="text" compact onPress={() => setHidden(true)}>
-              Hide
-            </PaperButton>
+            <Btn title="Hide" kind="tonal" tone="dark" small onPress={() => setHidden(true)} />
           </View>
-          {!collapsed && <EditorPanels nest={nest} onChange={onChange} tab={tab} onTab={setTab} />}
-          <PaperButton mode="text" compact onPress={() => setCollapsed((c) => !c)} style={{ alignSelf: 'center', marginTop: 6 }}>
-            {collapsed ? 'Show settings' : 'Collapse'}
-          </PaperButton>
-        </Surface>
+          {!collapsed && (
+            <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+              <EditorPanels nest={nest} onChange={onChange} tab={tab} onTab={setTab} tone="dark" />
+            </ScrollView>
+          )}
+          <Btn
+            title={collapsed ? 'Show settings' : 'Collapse'}
+            kind="ghost"
+            tone="dark"
+            small
+            onPress={() => setCollapsed((c) => !c)}
+            style={{ alignSelf: 'center', marginTop: 6 }}
+          />
+        </View>
       )}
 
       <View style={{ flex: 1 }} pointerEvents="none" />
 
-      <Surface elevation={3} style={[styles.bottom, { marginBottom: insets.bottom + 12, backgroundColor: theme.colors.surface }]}>
+      <View style={[styles.bottom, { marginBottom: insets.bottom + 12 }]}>
         {hidden ? (
-          <Button title="Show settings" onPress={() => setHidden(false)} style={{ flex: 1 }} />
+          <Btn title="Show settings" onPress={() => setHidden(false)} style={{ flex: 1 }} />
         ) : (
           <>
-            <Button title="Assign apps" kind="secondary" style={{ flex: 1.3 }} onPress={() => setAssigning(true)} />
-            <Button title="Cancel" kind="secondary" style={{ flex: 1 }} onPress={onCancel} />
-            <Button title="Save" style={{ flex: 1 }} onPress={onSave} />
+            <Btn title="Assign apps" kind="tonal" small style={{ flex: 1.3, height: 48 }} onPress={() => setAssigning(true)} />
+            <Btn title="Cancel" kind="tonal" small style={{ flex: 1, height: 48 }} onPress={onCancel} />
+            <Btn title="Save" small style={{ flex: 1, height: 48 }} onPress={onSave} />
           </>
         )}
-      </Surface>
+      </View>
 
       <AssignApps visible={assigning} nest={nest} onChange={onChange} onClose={() => setAssigning(false)} />
     </View>
@@ -69,7 +75,7 @@ export function WidgetSettings({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 12 },
-  top: { borderRadius: 28, padding: 14 },
-  topHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  bottom: { flexDirection: 'row', gap: 8, borderRadius: 28, padding: 10 },
+  top: { borderRadius: 28, padding: 14, backgroundColor: 'rgba(29,29,31,0.96)' },
+  topHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 8 },
+  bottom: { flexDirection: 'row', gap: 8, borderRadius: 32, padding: 10, backgroundColor: colors.cream },
 });

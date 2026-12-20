@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, ToastAndroid, useWindowDimensions, View } from 'react-native';
-import { Appbar, Text, TextInput, useTheme } from 'react-native-paper';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IconNestNative from '../../modules/icon-nest-native';
 import { AssignApps } from '../components/AssignApps';
-import { Button } from '../components/Controls';
 import { EditorPanels, TabId } from '../components/EditorPanels';
 import { NestPreview } from '../components/NestPreview';
+import { Btn, Dialog } from '../components/ui';
 import { colors } from '../theme';
 import { Nest } from '../types';
 import { useAppLabels } from '../useAppLabels';
@@ -22,15 +21,16 @@ export function NestEditor({
   onDelete: () => void;
   onBack: () => void;
 }) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const labels = useAppLabels();
   const [tab, setTab] = useState<TabId>('icons');
   const [assigning, setAssigning] = useState(false);
+  const [needWidget, setNeedWidget] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const w = Math.min(width - 32, 400);
-  const h = Math.max(150, Math.min(w, (w * (nest.rows + 0.4)) / (nest.cols + 0.4)));
+  const h = Math.max(140, Math.min(220, (w * (nest.rows + 0.4)) / (nest.cols + 0.4)));
 
   const pin = async () => {
     try {
@@ -49,10 +49,7 @@ export function NestEditor({
     try {
       const ids = await IconNestNative.getWidgetIdsForNest(nest.id);
       if (ids.length === 0) {
-        Alert.alert('Add it to your home screen first', 'Place this nest as a widget, then you can edit it live right on your home screen.', [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Add to home screen', onPress: pin },
-        ]);
+        setNeedWidget(true);
         return;
       }
       await IconNestNative.openLiveEdit(ids[0]);
@@ -61,51 +58,84 @@ export function NestEditor({
     }
   };
 
-  const confirmDelete = () =>
-    Alert.alert('Delete this nest?', `“${nest.name}” will be removed.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onDelete },
-    ]);
-
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <Appbar.Header statusBarHeight={insets.top} style={{ backgroundColor: theme.colors.background }}>
-        <Appbar.Action icon={() => <Text variant="titleLarge">←</Text>} onPress={onBack} accessibilityLabel="Back" />
-        <Appbar.Content title={nest.name || 'Nest'} />
-      </Appbar.Header>
-
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
-        <View style={styles.stage}>
-          <NestPreview nest={nest} width={w} height={h} labels={labels} />
-        </View>
-        <Text variant="bodySmall" style={{ textAlign: 'center', marginTop: 10, color: theme.colors.outline }}>
-          Live preview. Changes also update widgets on your home screen.
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={[styles.bar, { paddingTop: insets.top, height: 60 + insets.top }]}>
+        <Pressable onPress={onBack} accessibilityLabel="Back" style={styles.iconBtn}>
+          <Text style={{ color: colors.cream, fontSize: 24 }}>←</Text>
+        </Pressable>
+        <Text style={{ flex: 1, color: colors.cream, fontSize: 20, fontWeight: '600' }} numberOfLines={1}>
+          {nest.name || 'Nest'}
         </Text>
+        <Pressable onPress={liveEdit} style={styles.live}>
+          <View style={styles.dot} />
+          <Text style={{ color: colors.ink, fontSize: 13.5, fontWeight: '700' }}>Live</Text>
+        </Pressable>
+        <Pressable onPress={() => setDeleting(true)} accessibilityLabel="Delete nest" style={styles.iconBtn}>
+          <Text style={{ color: colors.muteDark, fontSize: 20 }}>🗑</Text>
+        </Pressable>
+      </View>
 
-        <TextInput
-          mode="outlined"
-          label="Name"
-          value={nest.name}
-          onChangeText={(name) => onChange({ ...nest, name })}
-          maxLength={30}
-          style={{ marginTop: 16 }}
-        />
+      <View style={[styles.stage, { height: h + 36 }]}>
+        <NestPreview nest={nest} width={w} height={h} labels={labels} />
+      </View>
 
-        <Button title="Edit live on home screen" style={{ marginTop: 14 }} onPress={liveEdit} />
-        <Button title="Assign apps" kind="secondary" style={{ marginTop: 8, marginBottom: 18 }} onPress={() => setAssigning(true)} />
-
-        <EditorPanels nest={nest} onChange={onChange} tab={tab} onTab={setTab} />
-
-        <View style={{ height: 28 }} />
-        <Button title="Add to home screen" onPress={pin} />
-        <Button title="Delete nest" kind="danger" style={{ marginTop: 4 }} onPress={confirmDelete} />
-      </ScrollView>
+      <View style={styles.sheet}>
+        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 12 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <EditorPanels nest={nest} onChange={onChange} tab={tab} onTab={setTab} />
+        </ScrollView>
+        <View style={[styles.actions, { paddingBottom: insets.bottom + 14 }]}>
+          <Btn title="Assign apps" kind="tonal" style={{ flex: 1 }} onPress={() => setAssigning(true)} />
+          <Btn title="Add to home" style={{ flex: 1 }} onPress={pin} />
+        </View>
+      </View>
 
       <AssignApps visible={assigning} nest={nest} onChange={onChange} onClose={() => setAssigning(false)} />
+
+      <Dialog
+        visible={needWidget}
+        title="Add it to your home screen first"
+        body="Place this nest as a widget, then you can edit it live right on your home screen."
+        onClose={() => setNeedWidget(false)}
+        actions={[
+          { label: 'Not now', onPress: () => setNeedWidget(false) },
+          {
+            label: 'Add to home screen',
+            kind: 'primary',
+            onPress: () => {
+              setNeedWidget(false);
+              pin();
+            },
+          },
+        ]}
+      />
+      <Dialog
+        visible={deleting}
+        title="Delete this nest?"
+        body={`“${nest.name}” will be removed.`}
+        onClose={() => setDeleting(false)}
+        actions={[
+          { label: 'Cancel', onPress: () => setDeleting(false) },
+          {
+            label: 'Delete',
+            kind: 'danger',
+            onPress: () => {
+              setDeleting(false);
+              onDelete();
+            },
+          },
+        ]}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stage: { alignSelf: 'center', backgroundColor: colors.stage, borderRadius: 28, overflow: 'hidden' },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 4 },
+  iconBtn: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  live: { height: 36, borderRadius: 18, paddingHorizontal: 14, backgroundColor: colors.cream, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.terra },
+  stage: { marginHorizontal: 12, borderRadius: 28, backgroundColor: colors.wall, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  sheet: { flex: 1, marginTop: 12, backgroundColor: colors.cream, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
+  actions: { flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingTop: 10, backgroundColor: colors.cream },
 });

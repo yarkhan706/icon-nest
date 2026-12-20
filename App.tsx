@@ -1,15 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, View } from 'react-native';
-import { ActivityIndicator, PaperProvider } from 'react-native-paper';
+import { ActivityIndicator, AppState, BackHandler, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import IconNestNative from './modules/icon-nest-native';
 import { NestEditor } from './src/screens/NestEditor';
 import { NestList } from './src/screens/NestList';
 import { WidgetSettings } from './src/screens/WidgetSettings';
 import { createNestWithApps, loadConfig, saveConfig } from './src/storage';
-import { paperTheme } from './src/theme';
-import { Nest } from './src/types';
+import { colors } from './src/theme';
+import { Nest, PresetId } from './src/types';
 
 /** Set when this screen was opened by a home screen widget (adding it, or its "Settings"). */
 type WidgetSession = { widgetId: number; nestId: string; isNew: boolean; original: Nest | null };
@@ -136,12 +135,11 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-     <PaperProvider theme={paperTheme}>
-      <StatusBar style={inWidget ? 'auto' : 'dark'} />
-      <View style={{ flex: 1, backgroundColor: inWidget ? 'transparent' : paperTheme.colors.background }}>
+      <StatusBar style="light" />
+      <View style={{ flex: 1, backgroundColor: inWidget ? 'transparent' : colors.bg }}>
         {closing ? null : !nests ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator />
+            <ActivityIndicator color={colors.cream} />
           </View>
         ) : session && current ? (
           <WidgetSettings nest={current} onChange={change} onSave={saveSession} onCancel={cancelSession} />
@@ -159,15 +157,14 @@ export default function App() {
           <NestList
             nests={nests}
             onOpen={setOpenId}
-            onCreate={async () => {
-              const nest = await createNestWithApps(`Nest ${nestsRef.current.length + 1}`);
+            onCreate={async (name: string, rows: number, cols: number, preset: PresetId) => {
+              const nest = await createNestWithApps(name, rows, cols, preset);
               update([...nestsRef.current, nest]);
               setOpenId(nest.id);
             }}
           />
         )}
       </View>
-     </PaperProvider>
     </SafeAreaProvider>
   );
 }
