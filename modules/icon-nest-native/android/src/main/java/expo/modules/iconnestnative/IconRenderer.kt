@@ -47,39 +47,47 @@ object IconRenderer {
   fun render(context: Context, packageName: String, size: Int, shape: String): Bitmap? {
     val drawable = loadIcon(context, packageName) ?: return null
     val s = size.coerceAtLeast(16)
-    val bitmap = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
 
     val outline = shapePath(shape, s.toFloat(), s.toFloat())
     if (outline == null) {
+      val bitmap = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
       drawable.setBounds(0, 0, s, s)
-      drawable.draw(canvas)
+      drawable.draw(Canvas(bitmap))
       return bitmap
     }
 
+    // 1. The full, unshaped icon.
+    val icon = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+    val iconCanvas = Canvas(icon)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is AdaptiveIconDrawable) {
       // Adaptive icons are 108dp layers of which only the centre 72dp is the
       // visible icon. Scale the layers so that centre fills our shape.
       val off = (s * 0.25f).toInt()
-      val bounds = intArrayOf(-off, -off, s + off, s + off)
       drawable.background?.let {
-        it.setBounds(bounds[0], bounds[1], bounds[2], bounds[3])
-        it.draw(canvas)
+        it.setBounds(-off, -off, s + off, s + off)
+        it.draw(iconCanvas)
       }
       drawable.foreground?.let {
-        it.setBounds(bounds[0], bounds[1], bounds[2], bounds[3])
-        it.draw(canvas)
+        it.setBounds(-off, -off, s + off, s + off)
+        it.draw(iconCanvas)
       }
     } else {
       drawable.setBounds(0, 0, s, s)
-      drawable.draw(canvas)
+      drawable.draw(iconCanvas)
     }
 
-    // Cut to the shape with an anti-aliased mask.
-    val mask = Paint(Paint.ANTI_ALIAS_FLAG)
-    mask.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-    canvas.drawPath(outline, mask)
-    return bitmap
+    // 2. Draw the shape, then the icon only where the shape is (anti-aliased edges).
+    // (Masking with DST_IN by drawing the path does not work: it leaves the corners
+    // outside the path untouched, so every shape came out as a full square.)
+    val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    canvas.drawPath(outline, shapePaint)
+    val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    iconPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+    canvas.drawBitmap(icon, 0f, 0f, iconPaint)
+    icon.recycle()
+    return out
   }
 
   /** A faint "+" tile shown where no app has been chosen yet. */
