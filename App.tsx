@@ -1,13 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { AppState, BackHandler, View } from 'react-native';
 import { ActivityIndicator, PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import IconNestNative from './modules/icon-nest-native';
 import { NestEditor } from './src/screens/NestEditor';
 import { NestList } from './src/screens/NestList';
 import { WidgetSettings } from './src/screens/WidgetSettings';
-import { createNest, loadConfig, saveConfig } from './src/storage';
+import { createNestWithApps, loadConfig, saveConfig } from './src/storage';
 import { paperTheme } from './src/theme';
 import { Nest } from './src/types';
 
@@ -58,13 +58,14 @@ export default function App() {
         const pendingId = await IconNestNative.consumePendingPin();
         const pending = pendingId ? list.find((n) => n.id === pendingId) : undefined;
         if (pending) {
-          // Added with "Add to home screen": it already has a design, so just attach it.
-          setClosing(true);
+          // Added with "Add to home screen": attach its design and open the live editor over the home screen.
           await IconNestNative.bindWidget(widgetId, pending.id);
-          await IconNestNative.finishWidgetSettings(widgetId, true);
+          nestsRef.current = list;
+          setNests(list);
+          setSession({ widgetId, nestId: pending.id, isNew: false, original: pending });
           return;
         }
-        const fresh = createNest(`Widget ${list.length + 1}`);
+        const fresh = await createNestWithApps(`Widget ${list.length + 1}`);
         list = [...list, fresh];
         nestsRef.current = list;
         setNests(list);
@@ -81,6 +82,18 @@ export default function App() {
       setNests([]);
     });
   }, []);
+
+  // The live editor runs in its own screen; pick up its changes when the user comes back.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || session) return;
+      loadConfig().then((c) => {
+        nestsRef.current = c.nests;
+        setNests(c.nests);
+      });
+    });
+    return () => sub.remove();
+  }, [session]);
 
   const cancelSession = useCallback(async () => {
     if (!session) return;
@@ -146,8 +159,8 @@ export default function App() {
           <NestList
             nests={nests}
             onOpen={setOpenId}
-            onCreate={() => {
-              const nest = createNest(`Nest ${nests.length + 1}`);
+            onCreate={async () => {
+              const nest = await createNestWithApps(`Nest ${nestsRef.current.length + 1}`);
               update([...nestsRef.current, nest]);
               setOpenId(nest.id);
             }}

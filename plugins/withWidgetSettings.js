@@ -77,6 +77,7 @@ function withManifest(config) {
           'android:configChanges': 'keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode',
           'android:windowSoftInputMode': 'adjustResize',
           'android:excludeFromRecents': 'true',
+          'android:taskAffinity': '',
         },
         'intent-filter': [{ action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_CONFIGURE' } }] }],
       });
