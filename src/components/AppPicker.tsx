@@ -20,7 +20,7 @@ let appsCache: InstalledApp[] | null = null;
 function AppRow({ app, onPress }: { app: InstalledApp; onPress: () => void }) {
   const uri = useIcon(app.packageName, 'original', 96);
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cardAlt }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
       {uri ? <Image source={{ uri }} style={styles.icon} /> : <View style={styles.icon} />}
       <View style={{ flex: 1 }}>
         <Text style={styles.label} numberOfLines={1}>
@@ -90,14 +90,14 @@ export function AppPicker({
         />
         <View style={styles.actions}>
           <Pressable style={styles.action} onPress={onClear}>
-            <Text style={styles.actionText}>Leave empty</Text>
+            <Text style={styles.actionText}>Clear app</Text>
           </Pressable>
           <Pressable style={styles.action} onPress={onHide}>
-            <Text style={[styles.actionText, { color: colors.danger }]}>Remove this spot</Text>
+            <Text style={[styles.actionText, { color: colors.danger }]}>Remove spot</Text>
           </Pressable>
         </View>
         {!apps ? (
-          <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
+          <ActivityIndicator color={colors.muted} style={{ marginTop: 40 }} />
         ) : (
           <FlatList
             data={filtered}
@@ -118,19 +118,19 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  close: { color: colors.accent, fontSize: 16 },
+  close: { color: colors.text, fontSize: 16, fontWeight: '500' },
   search: {
     marginHorizontal: 16,
     marginVertical: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: colors.card,
+    backgroundColor: colors.surface,
     color: colors.text,
     fontSize: 16,
   },
   actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 8 },
-  action: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.card, alignItems: 'center' },
+  action: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.surface, alignItems: 'center' },
   actionText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
   icon: { width: 44, height: 44 },

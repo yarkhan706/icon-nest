@@ -10,4 +10,6 @@
   android:updatePeriodMillis="0"
   android:widgetCategory="home_screen"
   android:initialLayout="@layout/iconnest_widget"
+  android:configure="com.iconnest.app.WidgetSettingsActivity"
+  android:widgetFeatures="reconfigurable"
   android:description="@string/iconnest_widget_description" />

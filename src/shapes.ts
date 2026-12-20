@@ -87,25 +87,35 @@ export function applyPreset(nest: Nest, preset: PresetId): Nest {
 }
 
 /**
- * How big a nest is drawn inside a width x height box. Mirrors the maths in the
- * Android widget (NestRenderer.kt) so the preview matches the real thing.
+ * Where everything goes inside a width x height widget (all values in dp).
+ * Mirrors NestRenderer.kt so the in-app preview matches the real widget.
  */
-export function layoutMetrics(nest: Pick<Nest, 'container' | 'rows' | 'cols'>, width: number, height: number) {
-  const { rows, cols, container } = nest;
-  let cell: number;
-  let outerW: number;
-  let outerH: number;
-  if (container === 'circle') {
-    const pad = 0.12;
-    const diag = Math.hypot(cols, rows);
-    cell = Math.min(width, height) / (diag + 2 * pad);
-    outerW = (diag + 2 * pad) * cell;
-    outerH = outerW;
-  } else {
-    const pad = container === 'none' ? 0 : container === 'square' ? 0.12 : 0.2;
-    cell = Math.min(width / (cols + 2 * pad), height / (rows + 2 * pad));
-    outerW = (cols + 2 * pad) * cell;
-    outerH = (rows + 2 * pad) * cell;
+export function computeLayout(nest: Nest, width: number, height: number) {
+  const { rows, cols } = nest;
+  let contentW = Math.max(1, width - 2 * nest.padX);
+  let contentH = Math.max(1, height - 2 * nest.padY);
+  if (nest.container === 'circle') {
+    const limit = Math.min(width, height) * 0.45;
+    const half = Math.hypot(contentW, contentH) / 2;
+    const s = Math.min(1, limit / half);
+    contentW *= s;
+    contentH *= s;
   }
-  return { cell, outerW, outerH, gridW: cols * cell, gridH: rows * cell };
+  const cellW = contentW / cols;
+  const cellH = contentH / rows;
+  const areaW = Math.max(1, cellW - nest.gapX);
+  const areaH = Math.max(1, cellH - nest.gapY);
+  const labelH = nest.showLabels ? nest.labelSize * 1.4 : 0;
+  const imgH = Math.max(1, areaH - labelH);
+  const avail = Math.min(areaW, imgH);
+  return {
+    contentW,
+    contentH,
+    cellW,
+    cellH,
+    areaW,
+    areaH,
+    labelH,
+    iconSide: avail * (nest.iconScale / 100),
+  };
 }

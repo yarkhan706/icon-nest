@@ -1,23 +1,26 @@
 export const colors = {
-  bg: '#0E0E10',
-  card: '#1A1A1E',
-  cardAlt: '#232329',
-  border: '#2E2E36',
-  text: '#F4F4F6',
-  muted: '#9A9AA6',
-  accent: '#7C5CFF',
-  danger: '#FF5C6C',
+  bg: '#FFFFFF',
+  surface: '#F5F5F7',
+  surfaceAlt: '#EBEBEF',
+  border: '#E6E6EA',
+  text: '#111111',
+  muted: '#8A8A93',
+  accent: '#111111',
+  onAccent: '#FFFFFF',
+  danger: '#E5484D',
 };
 
 export const SWATCHES = [
-  '#1C1C1E',
-  '#000000',
   '#FFFFFF',
-  '#7C5CFF',
+  '#000000',
+  '#F4F4F5',
+  '#FF6B6B',
+  '#FFC145',
+  '#2EC4B6',
   '#3B82F6',
-  '#10B981',
-  '#F59E0B',
-  '#EF4444',
+  '#7C5CFF',
   '#EC4899',
   '#8B5E3C',
 ];
+
+export const LABEL_SWATCHES = ['#FFFFFF', '#000000', '#FFC145', '#2EC4B6'];

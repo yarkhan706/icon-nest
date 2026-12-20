@@ -82,6 +82,26 @@ object IconRenderer {
     return bitmap
   }
 
+  /** A faint "+" tile shown where no app has been chosen yet. */
+  fun placeholder(size: Int, shape: String): Bitmap {
+    val s = size.coerceAtLeast(16)
+    val bitmap = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    fill.color = 0x40FFFFFF
+    val outline = shapePath(if (shape == "original") "rounded" else shape, s.toFloat(), s.toFloat())
+    if (outline != null) canvas.drawPath(outline, fill)
+    val plus = Paint(Paint.ANTI_ALIAS_FLAG)
+    plus.color = 0xCCFFFFFF.toInt()
+    plus.strokeWidth = s * 0.07f
+    plus.strokeCap = Paint.Cap.ROUND
+    val c = s / 2f
+    val arm = s * 0.17f
+    canvas.drawLine(c - arm, c, c + arm, c, plus)
+    canvas.drawLine(c, c - arm, c, c + arm, plus)
+    return bitmap
+  }
+
   fun launchIntent(context: Context, packageName: String): Intent? =
     context.packageManager.getLaunchIntentForPackage(packageName)?.apply {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)

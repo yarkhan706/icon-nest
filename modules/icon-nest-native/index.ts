@@ -14,6 +14,15 @@ interface IconNestNativeModule {
   saveConfig(json: string): Promise<void>;
   /** Asks the launcher to add a widget for this nest. Resolves false if unsupported. */
   pinWidget(nestId: string): Promise<boolean>;
+
+  /** The widget this screen was opened to configure, or 0 when opened normally. */
+  getLaunchWidgetId(): Promise<number>;
+  getWidgetNestId(widgetId: number): Promise<string | null>;
+  /** The nest chosen with "Add to home screen", if that was requested moments ago. */
+  consumePendingPin(): Promise<string | null>;
+  bindWidget(widgetId: number, nestId: string): Promise<void>;
+  /** Closes the widget settings screen. ok=false makes the launcher discard a widget being added. */
+  finishWidgetSettings(widgetId: number, ok: boolean): Promise<void>;
 }
 
 export default requireNativeModule<IconNestNativeModule>('IconNestNative');
