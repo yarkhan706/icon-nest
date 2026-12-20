@@ -27,3 +27,7 @@ The images below are design mockups of the app screens.
 | Arrangement | Live edit on the home screen |
 | :---: | :---: |
 | <img src="docs/screenshots/arrangement.png" width="220"> | <img src="docs/screenshots/live-edit.png" width="220"> |
+
+## License
+
+[MIT](LICENSE) © 2026 ASFAND YAR KHAN
