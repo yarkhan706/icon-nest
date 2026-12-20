@@ -1,6 +1,7 @@
 import Slider from '@react-native-community/slider';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { Minus, Plus } from 'lucide-react-native';
 import { colors, palette, Tone } from '../theme';
 
 export function Label({ children, tone = 'light', style }: { children: React.ReactNode; tone?: Tone; style?: object }) {
@@ -14,7 +15,9 @@ export function Btn({
   tone = 'light',
   style,
   small,
+  icon: Icon,
 }: {
+  icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
   title: string;
   onPress: () => void;
   kind?: 'primary' | 'tonal' | 'ghost' | 'danger';
@@ -34,7 +37,8 @@ export function Btn({
         { backgroundColor: bg, height: small ? 40 : 56, borderRadius: small ? 20 : 28, opacity: pressed ? 0.8 : 1 },
         style,
       ]}>
-      <Text style={{ color: fg, fontSize: small ? 14 : 16, fontWeight: '600' }}>{title}</Text>
+      {Icon && <Icon size={small ? 18 : 20} color={fg} strokeWidth={2.2} />}
+      <Text style={{ color: fg, fontSize: small ? 14 : 16, fontWeight: '600', marginLeft: Icon ? 8 : 0 }}>{title}</Text>
     </Pressable>
   );
 }
@@ -122,7 +126,7 @@ export function StepperPill({
           disabled={value <= min}
           onPress={() => onChange(value - 1)}
           style={[styles.stepBtn, { backgroundColor: p.primary, opacity: value <= min ? 0.35 : 1 }]}>
-          <Text style={{ color: p.primaryText, fontSize: 22, lineHeight: 26 }}>−</Text>
+          <Minus size={20} color={p.primaryText} strokeWidth={2.4} />
         </Pressable>
         <Text style={{ color: p.text, fontSize: 18, fontWeight: '600' }}>{value}</Text>
         <Pressable
@@ -130,7 +134,7 @@ export function StepperPill({
           disabled={value >= max}
           onPress={() => onChange(value + 1)}
           style={[styles.stepBtn, { backgroundColor: p.primary, opacity: value >= max ? 0.35 : 1 }]}>
-          <Text style={{ color: p.primaryText, fontSize: 22, lineHeight: 26 }}>+</Text>
+          <Plus size={20} color={p.primaryText} strokeWidth={2.4} />
         </Pressable>
       </View>
     </View>
@@ -320,7 +324,7 @@ export function Dialog({
 
 const styles = StyleSheet.create({
   label: { fontSize: 11.5, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
-  btn: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
   segmented: { flexDirection: 'row', borderRadius: 24, padding: 4 },
   segment: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   chip: { height: 38, paddingHorizontal: 16, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },

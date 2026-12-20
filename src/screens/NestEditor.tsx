@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ArrowLeft, Trash2 } from 'lucide-react-native';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, ToastAndroid, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IconNestNative from '../../modules/icon-nest-native';
@@ -62,7 +63,7 @@ export function NestEditor({
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.bar, { paddingTop: insets.top, height: 60 + insets.top }]}>
         <Pressable onPress={onBack} accessibilityLabel="Back" style={styles.iconBtn}>
-          <Text style={{ color: colors.cream, fontSize: 24 }}>←</Text>
+          <ArrowLeft size={24} color={colors.cream} />
         </Pressable>
         <Text style={{ flex: 1, color: colors.cream, fontSize: 20, fontWeight: '600' }} numberOfLines={1}>
           {nest.name || 'Nest'}
@@ -72,7 +73,7 @@ export function NestEditor({
           <Text style={{ color: colors.ink, fontSize: 13.5, fontWeight: '700' }}>Live</Text>
         </Pressable>
         <Pressable onPress={() => setDeleting(true)} accessibilityLabel="Delete nest" style={styles.iconBtn}>
-          <Text style={{ color: colors.muteDark, fontSize: 20 }}>🗑</Text>
+          <Trash2 size={22} color={colors.muteDark} />
         </Pressable>
       </View>
 

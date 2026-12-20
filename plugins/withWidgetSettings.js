@@ -35,6 +35,20 @@ function withActivityClass(config) {
       src = src
         .replace(/class MainActivity\b/, `class ${ACTIVITY}`)
         .replace(/setTheme\(R\.style\.AppTheme\)/, `setTheme(R.style.${THEME.replace(/\./g, '_')})`);
+      // When another app is opened from the widget (or Home is pressed) the overlay must close,
+      // otherwise coming back leaves an empty see-through screen behind. Edits are already saved live.
+      const closeOnStop = `
+  override fun onStop() {
+    super.onStop()
+    if (!isFinishing) {
+      val id = intent?.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0) ?: 0
+      setResult(RESULT_OK, android.content.Intent().putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+      finish()
+    }
+  }
+`;
+      const end = src.lastIndexOf('}');
+      src = src.slice(0, end) + closeOnStop + src.slice(end);
       fs.writeFileSync(path.join(dir, `${ACTIVITY}.kt`), src);
       return cfg;
     },

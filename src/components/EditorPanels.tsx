@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronRight } from 'lucide-react-native';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { applyPreset, PRESETS, resizeNest } from '../shapes';
 import { colors, LABEL_SWATCHES, palette, SWATCHES, Tone } from '../theme';
@@ -59,7 +60,8 @@ export function EditorPanels({
 
           <Pressable onPress={() => setArranging(true)} style={[{ marginTop: 14, height: 52, borderRadius: 26, backgroundColor: p.tonal, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 }]}>
             <Text style={{ flex: 1, color: p.text, fontSize: 15, fontWeight: '500' }}>Arrangement</Text>
-            <Text style={{ color: p.muted, fontSize: 14, fontWeight: '600' }}>{presetLabel}  ›</Text>
+            <Text style={{ color: p.muted, fontSize: 14, fontWeight: '600', marginRight: 4 }}>{presetLabel}</Text>
+            <ChevronRight size={18} color={p.muted} />
           </Pressable>
 
           <Label tone={tone} style={gap}>

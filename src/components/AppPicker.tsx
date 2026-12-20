@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react-native';
 import { ActivityIndicator, FlatList, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IconNestNative, { InstalledApp } from '../../modules/icon-nest-native';
@@ -67,7 +68,7 @@ export function AppPicker({
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View style={styles.bar}>
           <Pressable onPress={onClose} accessibilityLabel="Close" style={styles.close}>
-            <Text style={{ color: colors.cream, fontSize: 20 }}>✕</Text>
+            <X size={24} color={colors.cream} />
           </Pressable>
           <Text style={{ color: colors.cream, fontSize: 20, fontWeight: '600' }}>Choose an app</Text>
         </View>

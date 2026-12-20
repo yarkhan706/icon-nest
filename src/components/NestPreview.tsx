@@ -1,4 +1,5 @@
 import React from 'react';
+import { Plus } from 'lucide-react-native';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { computeLayout } from '../shapes';
 import { IconShape, Nest } from '../types';
@@ -51,7 +52,7 @@ function Slot({
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <Text style={{ color: '#FFFFFFCC', fontSize: Math.max(10, iconSide * 0.4), lineHeight: Math.max(12, iconSide * 0.5) }}>+</Text>
+            <Plus size={Math.max(10, iconSide * 0.45)} color="#FFFFFFCC" strokeWidth={2.4} />
           </View>
         )}
       </View>

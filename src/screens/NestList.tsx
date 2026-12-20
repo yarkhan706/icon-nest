@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronRight, Plus } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NestPreview } from '../components/NestPreview';
@@ -62,7 +63,7 @@ export function NestList({
             <Text style={{ color: colors.muteDark, fontSize: 14.5, lineHeight: 21, textAlign: 'center', marginTop: 8 }}>
               Pick a shape, choose rows and columns, and we fill it with your apps.
             </Text>
-            <Btn title="+  New nest" onPress={openSheet} tone="dark" style={{ marginTop: 24, alignSelf: 'stretch' }} />
+            <Btn title="New nest" icon={Plus} onPress={openSheet} tone="dark" style={{ marginTop: 24, alignSelf: 'stretch' }} />
           </View>
         ) : (
           <View>
@@ -91,7 +92,7 @@ export function NestList({
                         {n.rows} × {n.cols} · {n.apps.filter((a, i) => a && n.mask[i] !== false).length} apps
                       </Text>
                     </View>
-                    <Text style={{ color: colors.muteLight, fontSize: 22 }}>›</Text>
+                    <ChevronRight size={22} color={colors.muteLight} />
                   </Pressable>
                 ))}
               </View>
@@ -102,7 +103,7 @@ export function NestList({
 
       {nests.length > 0 && (
         <View style={[styles.fabWrap, { bottom: insets.bottom + 20 }]}>
-          <Btn title="+  New nest" onPress={openSheet} tone="dark" style={{ paddingHorizontal: 34 }} />
+          <Btn title="New nest" icon={Plus} onPress={openSheet} tone="dark" style={{ paddingHorizontal: 34 }} />
         </View>
       )}
 
