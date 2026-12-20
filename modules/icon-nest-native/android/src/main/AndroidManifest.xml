@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!-- Lets the app see (and launch) every app that has a launcher icon. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+  </queries>
+
+  <application>
+    <receiver
+      android:name="expo.modules.iconnestnative.NestWidgetProvider"
+      android:exported="true"
+      android:label="@string/iconnest_widget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/iconnest_widget_info" />
+    </receiver>
+
+    <!-- Called by the launcher once a pinned widget has been placed. -->
+    <receiver
+      android:name="expo.modules.iconnestnative.PinnedReceiver"
+      android:exported="false" />
+  </application>
+</manifest>

@@ -1,0 +1,85 @@
+name: Release APK
+
+# Runs ONLY when something lands on main (e.g. you merge staging into main).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # needed to create the GitHub Release
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'modules/**/build.gradle') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      # Every release needs a higher versionCode, or Android refuses to install it over the last one.
+      - name: Set version from the run number
+        run: |
+          node -e "
+            const fs = require('fs');
+            const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            app.expo.android.versionCode = Number(process.env.GITHUB_RUN_NUMBER);
+            app.expo.version = '1.0.' + process.env.GITHUB_RUN_NUMBER;
+            fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
+          "
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "icon-nest-v1.0.${GITHUB_RUN_NUMBER}.apk"
+          ls -lh icon-nest-v1.0.*.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "icon-nest-v1.0.${GITHUB_RUN_NUMBER}.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Icon Nest $TAG" \
+            --notes "Install the attached APK on your Android phone (allow \"Install unknown apps\" for your browser or file manager when asked). Built from commit ${GITHUB_SHA:0:7}."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icon-nest-apk
+          path: icon-nest-v1.0.*.apk
